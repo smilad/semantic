@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ if .Values.canary.enabled }}{{ include "loyalty-auth.fullname" . }}-canary{{ else }}{{ include "loyalty-auth.fullname" . }}{{ end }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    servicelevel: {{ .Values.serviceLevel }}
+    {{- include "loyalty-auth.labels" . | nindent 4 }}
+    {{- if .Values.commonLabels }}
+    {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+    {{- end }}
+  annotations:
+    meta.helm.sh/release-name: {{ include "loyalty-auth.name" $ | quote }}
+    meta.helm.sh/release-namespace: {{ $.Release.Name | quote }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "loyalty-auth.selectorLabels" . | nindent 6 }}
+  {{ if .Values.strategy }}
+  strategy:
+    {{- toYaml .Values.strategy | nindent 4 }}
+  {{ end }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "loyalty-auth.labels" . | nindent 8 }}
+        {{- if .Values.serviceMonitor.central }}
+        prometheus.io/scrape: 'true'
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: {{ include "loyalty-auth.images.image" . }}
+          command: ['/app/loyalty-auth', 'serve']
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.config.http.network.port }}
+              protocol: TCP
+            {{- if .Values.serviceMonitor.central }}
+            - name: metrics
+              containerPort: {{ .Values.service.monitoring.port }}
+              protocol: TCP
+            {{- end }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12}}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12}}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          envFrom:
+            - configMapRef:
+                name: {{ if .Values.canary.enabled }}{{ include "loyalty-auth.fullname" . }}-canary{{ else }}{{ include "loyalty-auth.fullname" . }}{{ end }}
+          env:
+            - name: TZ
+              value: {{ .Values.timeZone }}
+            {{ include "loyalty-auth.secrets" $ | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

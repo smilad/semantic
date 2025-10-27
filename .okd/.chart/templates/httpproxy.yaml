@@ -1,0 +1,45 @@
+{{- if .Values.httpproxy.enabled }}
+{{- range $properties := .Values.httpproxies }}
+{{- if $properties.enabled }}
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+{{- $fullname := include "loyalty-auth.fullname" $ }}
+metadata:
+  annotations:
+    policies.network.snappcloud.io/added-timeoutPolicy-idleConnection: ""
+  name: {{ $properties.name }}-{{ include "loyalty-auth.httpproxy.name" $ | replace "ACCESSLEVEL" $properties.access}}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+     {{- include "loyalty-auth.labels" $ | nindent 4 }}
+     {{- if $.Values.commonLabels }}
+     {{- include "loyalty-auth.tplvalues.render" (dict "value" $.Values.commonLabels "context" $) | nindent 4 }}
+     {{- end }}
+spec:
+  httpVersions:
+    - http/1.1
+  ingressClassName: {{ $properties.access }}
+  routes:
+    - enableWebsockets: true
+      loadBalancerPolicy:
+        strategy: RoundRobin
+    {{- if or (eq $properties.access "private") (eq $properties.access "ode-private") }}
+      permitInsecure: true
+    {{- end }}
+      services:
+        - name: {{ $fullname }}
+          port: {{ $properties.servicePort }}
+          weight: 100
+      timeoutPolicy:
+        idleConnection: 15s
+        response: {{ $properties.timeout }}
+  virtualhost:
+    fqdn: {{ $properties.name }}-{{ include "loyalty-auth.httpproxy.fqdn" $ | replace "ACCESSLEVEL" $properties.access}}
+    {{- if or (eq $properties.access "private") (eq $properties.access "ode-private") }}
+    tls:
+      enableFallbackCertificate: true
+      secretName: openshift-ingress/letsencrypt
+    {{- end }}
+---
+{{- end -}} # enabled
+{{- end -}} # range
+{{- end -}} # httpproxy enabled

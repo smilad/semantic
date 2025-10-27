@@ -1,0 +1,27 @@
+{{- if not .Values.canary.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "loyalty-auth.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "loyalty-auth.labels" . | nindent 4 }}
+    {{- if .Values.commonLabels }}
+    {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+    {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: {{ .Values.service.tcp.name }}
+      port: {{ .Values.service.tcp.port }}
+      protocol: {{ .Values.service.tcp.protocol }}
+      targetPort: {{ .Values.service.tcp.targetPort }}
+    {{- with .Values.service.monitoring }}
+    - port: {{ .port }}
+      protocol: {{ .protocol }}
+      targetPort: {{ .targetPort }}
+      name: {{ .name }}
+    {{- end }}
+  selector:
+    {{- include "loyalty-auth.selectorLabels" . | nindent 4 }}
+{{- end }}

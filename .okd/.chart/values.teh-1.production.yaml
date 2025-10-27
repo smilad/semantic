@@ -1,0 +1,233 @@
+# Default values for loyalty-auth.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 3
+
+timeZone: "Asia/Tehran"
+
+serviceLevel: B
+
+image:
+  registry: image-registry.openshift-image-registry.svc:5000
+  repository: snappclub-production/loyalty-auth
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: master
+  pullPolicy: Always
+
+livenessProbe:
+  tcpSocket:
+    port: 1323
+  failureThreshold: 6
+  initialDelaySeconds: 45
+  periodSeconds: 20
+
+readinessProbe:
+  tcpSocket:
+    port: 1323
+  failureThreshold: 6
+  initialDelaySeconds: 45
+  periodSeconds: 10
+
+imagePullSecrets: []
+
+commonLabels:
+  app.snappcloud.io/name: loyalty-auth
+  app.snappcloud.io/managed-by: loyalty
+  app.snappcloud.io/created-by: loyalty
+
+nameOverride: ""
+fullnameOverride: "loyalty-auth"
+secretnameOverride: "loyalty-auth"
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: "/metrics"
+  prometheus.io/port: '9001'
+
+podSecurityContext: {}
+# fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+# runAsUser: 1000
+
+service:
+  type: LoadBalancer
+  tcp:
+    enabled: true
+    port: 1323
+    protocol: TCP
+    targetPort: http
+    name: http
+  monitoring:
+    port: 9001
+    protocol: TCP
+    targetPort: 9001
+    name: loyalty-auth-monitoring
+
+serviceMonitor:
+  enabled: true
+  central: true
+  custom: false
+  monitoringNamespace: "loyalty_auth"
+  endpoints:
+    - interval: 30s
+      port: loyalty-auth-monitoring
+      scheme: http
+      path: /metrics
+
+secrets:
+  db-password: test
+  redis-pass: test
+  service-private-key: ""
+  service-public-key : ""
+  service-private-key-password: ""
+
+config:
+  debug: true
+  environment: PRODUCTION
+  isNewUserDisabled: "false"
+  redis:
+    addrs: redis:6379
+    database: '9'
+    maxIdleCon: 10
+    minIdleCon: 1
+    connMaxIdleTime: 4m
+    connMaxLifeTime: 7m
+  log:
+    logLevel: "info"
+    env: "PROD"
+  jaeger:
+    enabled: 'true'
+    agentHost: jaeger.jaeger.svc.cluster.local
+    agentPort: 4317
+    ratioBased: 0.11
+    serviceName: loyalty-auth
+    shutdownWaitTime: 5s
+  db:
+    name: loyalty
+    driver: postgres
+    masters: 172.20.3.41
+    slaves: 172.20.3.41
+    port: '5432'
+    user: loyalty
+    tz: Asia/Tehran
+    environment: PRODUCTION
+    idleConnection: 20
+    idleTime: 15
+    connectionLifetime: 15
+    monitoring: true
+    maxConnLifetime: 60s
+    maxIdleConn: 5
+    maxIdleLifetime: 30s
+    maxOpenConn: 10
+  mup:
+    BaseUrl: http://minimal-user-profile.passenger-profile-prod.svc.cluster.local
+    maxIdleConn: 20
+    idleConnTimeOut: "60s"
+  oAuth2:
+    BaseUrl: https://oauth-snapp-ode-013.apps.ode-private.okd4.teh-1.snappcloud.io
+    maxIdleConn: 20
+    idleConnTimeOut: "60s"
+    timeout: '1s'
+  whitelistIPs: '*'
+  initialPoint: 500
+  http:
+    network:
+      ip: localhost
+      port: 1323
+      protocol: tcp
+      cors: "*"
+  key:
+    path: /app/private.pem
+    password: ''
+  jwt:
+    ttl: 1440m
+
+volumes:
+
+## Route config priority:
+## 1- host
+## 2- access + customCanonicalName
+## 3- region + access
+route:
+  enabled: false
+  # auto genrate route host by the region and access level
+  region: 'teh-1'
+  # custom canonical name for the auto genreated host
+  # customCanonicalName: "apps.teh-1.snappcloud.io"
+  # use host for manual setting (enter full route name)
+  # host: homepage-snapp-ode-001.apps.teh-1.snapplcoud.io
+  env: 'okd4'
+
+routes:
+  - enabled: true
+    access: "inter-dc"
+    region: "teh-1"
+    name: "loyalty-auth"
+
+
+disruptionBudget:
+  enabled: false
+  maxUnavailable: 33%
+
+resources:
+  requests:
+    memory: "60Mi"
+    cpu: "0.05"
+  limits:
+    memory: "150Mi"
+    cpu: "0.2"
+
+
+autoscaling:
+  enabled: true
+  minReplicas: 3                
+  maxReplicas: 15               
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+httpproxy:
+  enabled: true
+  # auto genrate route host by the region and access level
+  region: "teh-1"
+  # custom canonical name for the auto genreated host
+  # customCanonicalName: "apps.teh-1.snappcloud.io"
+  # use host for manual setting (enter full route name)
+  # host: missionverse-snapp-ode-001.apps.teh-1.snapplcoud.io
+  env: "okd4"
+
+httpproxies:
+  - name: loyalty-auth
+    enabled: false
+    access: private
+    servicePort: 1323
+    timeout: 30s
+  - name: loyalty-auth
+    enabled: true
+    access: inter-dc
+    servicePort: 1323
+    timeout: 30s
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+strategy:
+  rollingUpdate:
+    maxSurge: 25%
+    maxUnavailable: 25%
+  type: RollingUpdate
+
+
+
+canary:
+  enabled: false
+  weight: 5

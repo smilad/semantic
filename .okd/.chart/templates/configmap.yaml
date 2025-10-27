@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ if .Values.canary.enabled }}{{ include "loyalty-auth.fullname" . }}-canary{{ else }}{{ include "loyalty-auth.fullname" . }}{{ end }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "loyalty-auth.labels" . | nindent 4 }}
+    {{- if .Values.commonLabels }}
+    {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+    {{- end }}
+  {{- if .Values.commonAnnotations }}
+  annotations: {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 4 }}
+  {{- end }}
+data:
+  LOYALTY_AUTH_SERVICE_ENV: {{ .Values.config.environment }}
+  LOYALTY_AUTH_SERVICE_NAME: {{ include "loyalty-auth.fullname" . }}
+  LOYALTY_AUTH_DB_DATABASE: {{ .Values.config.db.name | quote }}
+  LOYALTY_AUTH_DB_DRIVER: {{ .Values.config.db.driver | quote }}
+  LOYALTY_AUTH_DB_MASTERS: {{ .Values.config.db.masters | quote }}
+  LOYALTY_AUTH_DB_MAX_CONNECTION_LIFETIME: {{ .Values.config.db.maxConnLifetime | quote }}
+  LOYALTY_AUTH_DB_MAX_IDLE_CONNECTION: {{ .Values.config.db.maxIdleConn | quote }}
+  LOYALTY_AUTH_DB_MAX_IDLE_LIFETIME: {{ .Values.config.db.maxIdleLifetime | quote }}
+  LOYALTY_AUTH_DB_MAX_OPEN_CONNECTION: {{ .Values.config.db.maxOpenConn | quote }}
+  LOYALTY_AUTH_DB_MONITORING: {{ .Values.config.db.monitoring | quote }}
+  LOYALTY_AUTH_DB_PORT: {{ .Values.config.db.port | quote }}
+  LOYALTY_AUTH_DB_SLAVES: {{ .Values.config.db.slaves | quote }}
+  LOYALTY_AUTH_DB_TZ: {{ .Values.config.db.tz | quote }}
+  LOYALTY_AUTH_DB_USERNAME: {{ .Values.config.db.user | quote }}
+  LOYALTY_AUTH_IS_NEW_USER_DISABLED: {{ .Values.config.isNewUserDisabled | quote }}
+{{- if .Values.config.db.password }}
+  LOYALTY_AUTH_DB_PASSWORD: {{ .Values.config.db.password | quote }}
+{{- end }}
+  LOYALTY_AUTH_MONITORING: {{ .Values.serviceMonitor.enabled | quote }}
+  LOYALTY_AUTH_MONITORING_PROMETHEUS_NAMESPACE: {{ .Values.serviceMonitor.monitoringNamespace | quote }}
+  LOYALTY_AUTH_MUP_BASE_URL: {{ .Values.config.mup.BaseUrl | quote }}
+  LOYALTY_AUTH_MUP_IDLECONNTIMEOUT: {{ .Values.config.mup.idleConnTimeOut | quote }}
+  LOYALTY_AUTH_MUP_MAXIDLECONN: {{ .Values.config.mup.maxIdleConn | quote }}
+  LOYALTY_AUTH_SERVICE_WHITELIST_IPS: {{ .Values.config.whitelistIPs | quote }}
+  LOYALTY_AUTH_JWT_TTL: {{ .Values.config.jwt.ttl | quote }}
+  LOYALTY_AUTH_SERVICE_USER_INITIAL_POINT: {{ .Values.config.initialPoint | quote }}
+  LOYALTY_AUTH_REDIS_DATABASE: {{ .Values.config.redis.database | quote }}
+  LOYALTY_AUTH_REDIS_ADDRS: {{ .Values.config.redis.addrs | quote }}
+  LOYALTY_AUTH_REDIS_MAX_IDLE_CONN: {{ .Values.config.redis.maxIdleCon | quote }}
+  LOYALTY_AUTH_REDIS_MIN_IDLE_CONN: {{ .Values.config.redis.minIdleCon | quote }}
+  LOYALTY_AUTH_REDIS_CONN_MAX_IDLE_TIME: {{ .Values.config.redis.connMaxIdleTime | quote }}
+  LOYALTY_AUTH_REDIS_CONN_MAX_LIFE_TIME: {{ .Values.config.redis.connMaxLifeTime | quote }}
+  LOYALTY_AUTH_LOGGER_LEVEL: {{ .Values.config.log.logLevel }}
+  LOYALTY_AUTH_LOGGER_ENV: {{ .Values.config.log.env }}
+{{- if .Values.config.redis.password }}
+  LOYALTY_AUTH_REDIS_PASSWORD: {{ .Values.config.redis.password | quote }}
+{{- end }}
+  LOYALTY_AUTH_MONITORING_TRACING_ENABLED: {{ .Values.config.jaeger.enabled | quote }}
+  LOYALTY_AUTH_MONITORING_TRACING_JAEGERAGENTHOST: {{ .Values.config.jaeger.agentHost | quote }}
+  LOYALTY_AUTH_MONITORING_TRACING_JAEGERAGENTPORT: {{ .Values.config.jaeger.agentPort | quote }}
+  LOYALTY_AUTH_MONITORING_TRACING_RATIOBASED: {{ .Values.config.jaeger.ratioBased | quote }}
+  LOYALTY_AUTH_MONITORING_TRACING_SHUTDOWNWAITTIME: {{ .Values.config.jaeger.shutdownWaitTime | quote }}
+  LOYALTY_AUTH_HTTP_NETWORK_CORS: {{ .Values.config.http.network.cors | quote }}
+  LOYALTY_AUTH_HTTP_NETWORK_IP: {{ .Values.config.http.network.ip | quote }}
+  LOYALTY_AUTH_HTTP_NETWORK_PORT: {{ .Values.config.http.network.port | quote }}
+  LOYALTY_AUTH_HTTP_NETWORK_PROTOCOL: {{ .Values.config.http.network.protocol | quote }}
+
+  LOYALTY_AUTH_OAUTH2_BASE_URL: {{ .Values.config.oAuth2.BaseUrl | quote }}
+  LOYALTY_AUTH_OAUTH2_MAXIDLECONN: {{ .Values.config.oAuth2.maxIdleConn | quote }}
+  LOYALTY_AUTH_OAUTH2_IDLECONNTIMEOUT: {{ .Values.config.oAuth2.idleConnTimeOut | quote }}
+  LOYALTY_AUTH_OAUTH2_TIMEOUT: {{ .Values.config.oAuth2.timeout | quote }}
+

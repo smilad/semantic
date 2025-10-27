@@ -1,0 +1,37 @@
+{{- if .Values.route.enabled }}
+{{- range $properties := .Values.routes }}
+{{- if $properties.enabled }}
+apiVersion: route.openshift.io/v1
+kind: Route
+{{ $fullname := include "loyalty-auth.fullname" $ }}
+metadata:
+  labels:
+    {{- include "loyalty-auth.labels" $ | nindent 4 }}
+    {{- if $.Values.commonLabels }}
+    {{- include "loyalty-auth.tplvalues.render" (dict "value" $.Values.commonLabels "context" $) | nindent 4 }}
+    {{- end }}
+    app: {{ $fullname }}
+    router: {{ $properties.access }}
+  name: {{ $properties.name }}-{{ $properties.access }}
+  namespace: {{ $.Release.Namespace | quote }}
+  annotations:
+    meta.helm.sh/release-name: {{ include "loyalty-auth.name" $ | quote }}
+    meta.helm.sh/release-namespace: {{ $.Release.Name | quote }}
+spec:
+  host: {{ include "loyalty-auth.route.host" $ | replace "ACCESSLEVEL" $properties.access }}
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Allow
+  to:
+    kind: Service
+    name: {{ $fullname }}
+    weight: 100
+  wildcardPolicy: None
+status:
+  ingress: []
+---
+{{- end -}} # enabled
+{{- end -}} # range
+{{- end -}} # route enabled

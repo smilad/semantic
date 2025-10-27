@@ -1,0 +1,25 @@
+{{- if .Values.serviceMonitor.custom }}
+kind: ServiceMonitor
+apiVersion: monitoring.coreos.com/v1
+metadata:
+  name: {{ if .Values.canary.enabled }}{{ include "loyalty-auth.fullname" . }}-monitoring-canary{{ else }}{{ include "loyalty-auth.fullname" . }}-monitoring{{ end }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "service.monitor.production.env" . | nindent 6 }}
+    {{- include "loyalty-auth.labels" . | nindent 6 }}
+      {{- if .Values.commonLabels }}
+      {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 6 }}
+      {{- end }}
+  annotations:
+    meta.helm.sh/release-name: {{ include "loyalty-auth.name" $ | quote }}
+    meta.helm.sh/release-namespace: {{ $.Release.Name | quote }}
+spec:
+  endpoints:
+  {{- toYaml .Values.serviceMonitor.endpoints | nindent 6 }}
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "loyalty-auth.fullname" . }}
+  {{- end }}

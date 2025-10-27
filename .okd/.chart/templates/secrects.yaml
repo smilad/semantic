@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ if .Values.canary.enabled }}{{ include "loyalty-auth.fullname" . }}-canary-secrets{{ else }}{{ include "loyalty-auth.fullname" . }}-secrets{{ end }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    meta.helm.sh/release-name: {{ include "loyalty-auth.name" $ | quote }}
+    meta.helm.sh/release-namespace: {{ $.Release.Name | quote }}
+  labels:
+    {{- include "loyalty-auth.labels" . | nindent 4 }}
+      {{- if .Values.commonLabels }}
+      {{- include "loyalty-auth.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+      {{- end }}
+stringData:
+  {{- range $k, $v := .Values.secrets }}
+    {{ $.Values.secretnameOverride | replace "-" "_" | upper }}_{{ $k | replace "-" "_" | upper }}:
+    {{ $v | quote | indent 4 }}
+  {{- end }}
